@@ -1,0 +1,12 @@
+.DS_Store
+.superpowers/
+.next/
+node_modules/
+*.log
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.local
+.env.*.local
+
