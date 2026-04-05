@@ -14,6 +14,7 @@ export interface Submodule {
   name: string
   position: number
   is_expanded: boolean
+  column_names?: string | null
   created_at: string
 }
 

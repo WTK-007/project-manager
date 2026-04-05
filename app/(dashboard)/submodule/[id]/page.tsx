@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import getDb from '@/lib/db'
-import type { Task, Submodule, Module } from '@/lib/types'
+import type { Task, Submodule, Module, TaskStatus } from '@/lib/types'
+import { STATUS_CONFIG } from '@/lib/types'
 import KanbanBoard from '@/components/KanbanBoard'
 import { ChevronRight } from 'lucide-react'
 
@@ -27,6 +28,14 @@ export default function SubmodulePage({ params }: PageProps) {
   const tasks = db
     .prepare('SELECT * FROM tasks WHERE submodule_id = ? ORDER BY position ASC, id ASC')
     .all(submoduleId) as Task[]
+
+  const defaultColumnNames = Object.fromEntries(
+    Object.entries(STATUS_CONFIG).map(([k, v]) => [k, v.label])
+  ) as Record<TaskStatus, string>
+  const columnNames: Record<TaskStatus, string> = {
+    ...defaultColumnNames,
+    ...(submodule.column_names ? JSON.parse(submodule.column_names) : {}),
+  }
 
   const taskCounts = {
     top_priority: tasks.filter((t) => t.status === 'top_priority').length,
@@ -87,7 +96,7 @@ export default function SubmodulePage({ params }: PageProps) {
         style={{ background: 'rgb(var(--bg-base))' }}
       >
         <div className="h-full" style={{ minWidth: 880 }}>
-          <KanbanBoard initialTasks={tasks} submoduleId={submoduleId} />
+          <KanbanBoard initialTasks={tasks} submoduleId={submoduleId} initialColumnNames={columnNames} />
         </div>
       </div>
     </div>

@@ -55,6 +55,11 @@ function initializeSchema(db: Database.Database): void {
     );
   `)
 
+  // Migration: add column_names to submodules if missing
+  try {
+    db.exec(`ALTER TABLE submodules ADD COLUMN column_names TEXT DEFAULT NULL`)
+  } catch (_) { /* column already exists */ }
+
   // Seed data only if tables are empty
   const moduleCount = (db.prepare('SELECT COUNT(*) as count FROM modules').get() as { count: number }).count
 

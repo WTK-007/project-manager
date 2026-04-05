@@ -14,7 +14,6 @@ import {
 } from '@dnd-kit/core'
 import { arrayMove } from '@dnd-kit/sortable'
 import type { Task, TaskStatus } from '@/lib/types'
-import { STATUS_ORDER, STATUS_CONFIG } from '@/lib/types'
 import KanbanColumn from './KanbanColumn'
 import TaskCard from './TaskCard'
 import TopPriorityList from './TopPriorityList'
@@ -24,11 +23,13 @@ const KANBAN_STATUSES: TaskStatus[] = ['in_progress', 'next_up', 'done']
 interface KanbanBoardProps {
   initialTasks: Task[]
   submoduleId: number
+  initialColumnNames: Record<TaskStatus, string>
 }
 
-export default function KanbanBoard({ initialTasks, submoduleId }: KanbanBoardProps) {
+export default function KanbanBoard({ initialTasks, submoduleId, initialColumnNames }: KanbanBoardProps) {
   const [tasks, setTasks] = useState<Task[]>(initialTasks)
   const [activeTask, setActiveTask] = useState<Task | null>(null)
+  const [columnNames, setColumnNames] = useState<Record<TaskStatus, string>>(initialColumnNames)
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -63,12 +64,10 @@ export default function KanbanBoard({ initialTasks, submoduleId }: KanbanBoardPr
     const activeTask = tasks.find((t) => t.id === activeTaskId)
     if (!activeTask) return
 
-    // Determine target status
     let targetStatus: TaskStatus
     if (overId.startsWith('column-')) {
       targetStatus = overId.replace('column-', '') as TaskStatus
     } else {
-      // Hovering over another task
       const overTaskId = Number(overId.replace('task-', ''))
       const overTask = tasks.find((t) => t.id === overTaskId)
       if (!overTask) return
@@ -96,7 +95,6 @@ export default function KanbanBoard({ initialTasks, submoduleId }: KanbanBoardPr
     const activeTask = tasks.find((t) => t.id === activeTaskId)
     if (!activeTask) return
 
-    // Determine target status
     let targetStatus: TaskStatus
     let targetTaskId: number | null = null
 
@@ -110,9 +108,7 @@ export default function KanbanBoard({ initialTasks, submoduleId }: KanbanBoardPr
       targetTaskId = overTaskId
     }
 
-    // Reorder within same column or set new position
-    let newTasks = [...tasks]
-    const columnTasks = newTasks
+    const columnTasks = [...tasks]
       .filter((t) => t.status === targetStatus)
       .sort((a, b) => a.position - b.position)
 
@@ -123,7 +119,6 @@ export default function KanbanBoard({ initialTasks, submoduleId }: KanbanBoardPr
 
     let reordered: Task[]
     if (activeIndex === -1) {
-      // Task is coming from another column - insert at target position
       const taskWithNewStatus = { ...activeTask, status: targetStatus }
       reordered = [
         ...columnTasks.slice(0, overIndex + 1),
@@ -134,19 +129,13 @@ export default function KanbanBoard({ initialTasks, submoduleId }: KanbanBoardPr
       reordered = arrayMove(columnTasks, activeIndex, overIndex)
     }
 
-    // Update positions
     const updatedPositions = reordered.map((t, i) => ({ ...t, position: i, status: targetStatus }))
 
-    setTasks((prev) => {
-      const otherTasks = prev.filter((t) => t.status !== targetStatus || t.id === activeTaskId)
-      const unchanged = prev.filter((t) => t.status !== targetStatus)
-      return [
-        ...unchanged,
-        ...updatedPositions,
-      ]
-    })
+    setTasks((prev) => [
+      ...prev.filter((t) => t.status !== targetStatus),
+      ...updatedPositions,
+    ])
 
-    // Persist to API
     await Promise.all(
       updatedPositions.map((t) =>
         fetch(`/api/tasks/${t.id}`, {
@@ -188,6 +177,16 @@ export default function KanbanBoard({ initialTasks, submoduleId }: KanbanBoardPr
     await fetch(`/api/tasks/${id}`, { method: 'DELETE' })
   }
 
+  const handleRenameColumn = async (status: TaskStatus, newLabel: string) => {
+    const updated = { ...columnNames, [status]: newLabel }
+    setColumnNames(updated)
+    await fetch(`/api/submodules/${submoduleId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ column_names: JSON.stringify(updated) }),
+    })
+  }
+
   return (
     <DndContext
       sensors={sensors}
@@ -202,23 +201,25 @@ export default function KanbanBoard({ initialTasks, submoduleId }: KanbanBoardPr
         role="region"
         aria-label="看板"
       >
-        {/* 任务列表 → task list */}
         <TopPriorityList
           tasks={getTasksByStatus('top_priority')}
+          label={columnNames.top_priority}
           onAddTask={(title) => handleAddTask('top_priority', title)}
           onUpdateTask={handleUpdateTask}
           onDeleteTask={handleDeleteTask}
+          onRenameColumn={(newLabel) => handleRenameColumn('top_priority', newLabel)}
         />
 
-        {/* 进行中 / 下一步 / 已完成 → kanban columns */}
         {KANBAN_STATUSES.map((status) => (
           <KanbanColumn
             key={status}
             status={status}
+            label={columnNames[status]}
             tasks={getTasksByStatus(status)}
             onAddTask={(title) => handleAddTask(status, title)}
             onUpdateTask={handleUpdateTask}
             onDeleteTask={handleDeleteTask}
+            onRenameColumn={(newLabel) => handleRenameColumn(status, newLabel)}
           />
         ))}
       </div>

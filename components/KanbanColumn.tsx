@@ -3,35 +3,45 @@
 import { useState, useRef, useEffect } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { Plus, ChevronDown, ChevronUp } from 'lucide-react'
+import { Plus, ChevronDown, ChevronUp, Pencil } from 'lucide-react'
 import type { Task, TaskStatus } from '@/lib/types'
 import { STATUS_CONFIG, colVar } from '@/lib/types'
 import TaskCard from './TaskCard'
 
 interface KanbanColumnProps {
   status: TaskStatus
+  label?: string
   tasks: Task[]
   onAddTask: (title: string) => Promise<void>
   onUpdateTask: (id: number, updates: Partial<Task>) => Promise<void>
   onDeleteTask: (id: number) => Promise<void>
+  onRenameColumn?: (newLabel: string) => Promise<void>
 }
 
 export default function KanbanColumn({
-  status, tasks, onAddTask, onUpdateTask, onDeleteTask,
+  status, label, tasks, onAddTask, onUpdateTask, onDeleteTask, onRenameColumn,
 }: KanbanColumnProps) {
   const cfg = STATUS_CONFIG[status]
   const k = cfg.cssKey
+  const displayLabel = label ?? cfg.label
 
   const [isAddingTask, setIsAddingTask] = useState(false)
   const [newTaskTitle, setNewTaskTitle] = useState('')
   const [isDoneExpanded, setIsDoneExpanded] = useState(false)
+  const [isRenamingHeader, setIsRenamingHeader] = useState(false)
+  const [headerEditValue, setHeaderEditValue] = useState('')
   const addInputRef = useRef<HTMLInputElement>(null)
+  const headerEditRef = useRef<HTMLInputElement>(null)
 
   const { setNodeRef, isOver } = useDroppable({ id: `column-${status}` })
 
   useEffect(() => {
     if (isAddingTask) addInputRef.current?.focus()
   }, [isAddingTask])
+
+  useEffect(() => {
+    if (isRenamingHeader) headerEditRef.current?.focus()
+  }, [isRenamingHeader])
 
   const handleAddTask = async () => {
     if (!newTaskTitle.trim()) { setIsAddingTask(false); return }
@@ -40,8 +50,14 @@ export default function KanbanColumn({
     setIsAddingTask(false)
   }
 
+  const commitHeaderRename = async () => {
+    if (headerEditValue.trim() && onRenameColumn) {
+      await onRenameColumn(headerEditValue.trim())
+    }
+    setIsRenamingHeader(false)
+  }
+
   const isDone = status === 'done'
-  const isTopPriority = status === 'top_priority'
   const sortableIds = tasks.map((t) => `task-${t.id}`)
 
   return (
@@ -55,11 +71,11 @@ export default function KanbanColumn({
         background: colVar(k, 'bg'),
         boxShadow: isOver ? `0 0 0 2.5px ${colVar(k, 'ring')}` : undefined,
       }}
-      aria-label={`${cfg.label} 列`}
+      aria-label={`${displayLabel} 列`}
     >
       {/* ── Column Header ── */}
       <div
-        className="px-4 py-3 border-b shrink-0"
+        className="px-4 py-3 border-b shrink-0 group"
         style={{
           background: colVar(k, 'hbg'),
           borderColor: colVar(k, 'hborder'),
@@ -67,17 +83,30 @@ export default function KanbanColumn({
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 min-w-0">
-            {/* Colored dot */}
             <span
               className="w-2 h-2 rounded-full shrink-0"
               style={{ background: colVar(k, 'dot') }}
               aria-hidden="true"
             />
-            {/* Label */}
-            <span className="font-semibold text-sm" style={{ color: colVar(k, 'color') }}>
-              {cfg.label}
-            </span>
-            {/* Count badge */}
+            {isRenamingHeader ? (
+              <input
+                ref={headerEditRef}
+                value={headerEditValue}
+                onChange={e => setHeaderEditValue(e.target.value)}
+                onBlur={commitHeaderRename}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') commitHeaderRename()
+                  if (e.key === 'Escape') setIsRenamingHeader(false)
+                }}
+                className="input-bare font-semibold text-sm w-24"
+                style={{ color: colVar(k, 'color') }}
+                aria-label="重命名列"
+              />
+            ) : (
+              <span className="font-semibold text-sm" style={{ color: colVar(k, 'color') }}>
+                {displayLabel}
+              </span>
+            )}
             <span
               className="inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-semibold"
               style={{
@@ -87,10 +116,16 @@ export default function KanbanColumn({
             >
               {tasks.length}
             </span>
-            {isTopPriority && (
-              <span className="text-xs opacity-60 hidden xl:block" style={{ color: colVar(k, 'color') }}>
-                max 1
-              </span>
+            {!isRenamingHeader && onRenameColumn && (
+              <button
+                onClick={() => { setHeaderEditValue(displayLabel); setIsRenamingHeader(true) }}
+                className="btn-icon opacity-0 group-hover:opacity-100"
+                style={{ color: colVar(k, 'color') }}
+                title="重命名列"
+                aria-label="重命名列"
+              >
+                <Pencil size={11} />
+              </button>
             )}
           </div>
 
@@ -113,8 +148,8 @@ export default function KanbanColumn({
                 onClick={() => { setIsAddingTask(true); setNewTaskTitle('') }}
                 className="btn-icon"
                 style={{ color: colVar(k, 'color') }}
-                title={`在「${cfg.label}」添加任务`}
-                aria-label={`在${cfg.label}添加任务`}
+                title={`在「${displayLabel}」添加任务`}
+                aria-label={`在${displayLabel}添加任务`}
               >
                 <Plus size={15} />
               </button>
@@ -129,7 +164,7 @@ export default function KanbanColumn({
         className="flex-1 px-3 py-3 space-y-2 overflow-y-auto scrollbar-thin"
         style={{ minHeight: 80 }}
         role="list"
-        aria-label={`${cfg.label} 任务列表`}
+        aria-label={`${displayLabel} 任务列表`}
       >
         <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
           {isDone ? (
@@ -189,7 +224,7 @@ export default function KanbanColumn({
             onClick={!isDone ? () => { setIsAddingTask(true); setNewTaskTitle('') } : undefined}
             className={`w-full flex flex-col items-center justify-center gap-2 py-8 rounded-xl border border-dashed transition-opacity ${!isDone ? 'cursor-pointer hover:opacity-70' : 'cursor-default'}`}
             style={{ borderColor: colVar(k, 'border'), opacity: 0.5 }}
-            aria-label={!isDone ? `在${cfg.label}添加第一个任务` : '暂无已完成任务'}
+            aria-label={!isDone ? `在${displayLabel}添加第一个任务` : '暂无已完成任务'}
           >
             <span className="text-2xl select-none">{cfg.emoji}</span>
             <span className="text-xs font-medium" style={{ color: colVar(k, 'color') }}>

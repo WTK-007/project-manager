@@ -33,7 +33,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const existing = db.prepare('SELECT * FROM submodules WHERE id = ?').get(id)
     if (!existing) return NextResponse.json({ error: 'Submodule not found' }, { status: 404 })
 
-    const allowedFields = ['name', 'position', 'is_expanded']
+    const allowedFields = ['name', 'position', 'is_expanded', 'column_names']
     const updates: string[] = []
     const values: any[] = []
 

@@ -118,9 +118,37 @@ export default function Sidebar({ initialModules }: SidebarProps) {
     setActiveMenu(null)
     const label = type === 'module' ? '模块' : '子模块'
     if (!confirm(`确定删除此${label}吗？其下所有任务也会被删除。`)) return
+
+    const currentSubId = currentSubmoduleId ? Number(currentSubmoduleId) : null
+
+    // Determine if we need to navigate away (only if deleting current page's item)
+    let nextUrl: string | null = null
+    if (type === 'module') {
+      const deletedMod = modules.find(m => m.id === id)
+      const isCurrentUnder = deletedMod?.submodules.some(s => s.id === currentSubId)
+      if (isCurrentUnder) {
+        const remaining = modules.flatMap(m => m.id !== id ? m.submodules : [])
+        nextUrl = remaining.length > 0 ? `/submodule/${remaining[0].id}` : '/'
+      }
+    } else {
+      if (currentSubId === id) {
+        const remaining = modules.flatMap(m => m.submodules.filter(s => s.id !== id))
+        nextUrl = remaining.length > 0 ? `/submodule/${remaining[0].id}` : '/'
+      }
+    }
+
+    // Optimistic: update state immediately before the API call
+    if (type === 'module') {
+      setModules(prev => prev.filter(m => m.id !== id))
+    } else {
+      setModules(prev => prev.map(m => ({
+        ...m,
+        submodules: m.submodules.filter(s => s.id !== id),
+      })))
+    }
+
     await fetch(type === 'module' ? `/api/modules/${id}` : `/api/submodules/${id}`, { method: 'DELETE' })
-    refreshModules()
-    router.push('/')
+    if (nextUrl) router.push(nextUrl)
   }
 
   const addModule = async () => {
