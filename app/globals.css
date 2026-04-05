@@ -1,0 +1,284 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-base:       250 251 255;
+    --bg-sidebar:    255 255 255;
+    --bg-surface:    255 255 255;
+    --bg-muted:      245 247 250;
+    --border:        226 232 240;
+    --border-strong: 203 213 225;
+    --text-primary:  15 23 42;
+    --text-secondary:71 85 105;
+    --text-muted:    148 163 184;
+    --accent:        37 99 235;
+    --accent-hover:  29 78 216;
+    --accent-light:  239 246 255;
+    --card-bg:       255 255 255;
+    --card-shadow:   0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.06);
+    --card-shadow-hover: 0 4px 12px 0 rgb(0 0 0 / 0.12);
+  }
+
+  .dark {
+    --bg-base:       10 13 22;
+    --bg-sidebar:    14 18 30;
+    --bg-surface:    18 24 38;
+    --bg-muted:      22 30 48;
+    --border:        30 41 59;
+    --border-strong: 51 65 85;
+    --text-primary:  226 232 240;
+    --text-secondary:148 163 184;
+    --text-muted:    71 85 105;
+    --accent:        96 165 250;
+    --accent-hover:  147 197 253;
+    --accent-light:  23 37 84;
+    --card-bg:       20 27 44;
+    --card-shadow:   0 1px 3px 0 rgb(0 0 0 / 0.3);
+    --card-shadow-hover: 0 4px 12px 0 rgb(0 0 0 / 0.45);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    border-color: rgb(var(--border));
+  }
+
+  html {
+    font-size: 14px;
+  }
+
+  body {
+    background-color: rgb(var(--bg-base));
+    color: rgb(var(--text-primary));
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.5;
+  }
+
+  ::selection {
+    background-color: rgb(var(--accent) / 0.15);
+    color: rgb(var(--text-primary));
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* ─── Sidebar Items ─── */
+  .nav-module {
+    @apply flex items-center gap-1.5 px-2 py-1.5 rounded-lg cursor-pointer select-none w-full text-left;
+    color: rgb(var(--text-secondary));
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .nav-module:hover {
+    background: rgb(var(--bg-muted));
+    color: rgb(var(--text-primary));
+  }
+
+  .nav-submodule {
+    @apply flex items-center gap-2 px-2.5 py-1.5 rounded-lg cursor-pointer select-none w-full text-left text-sm;
+    color: rgb(var(--text-secondary));
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .nav-submodule:hover {
+    background: rgb(var(--bg-muted));
+    color: rgb(var(--text-primary));
+  }
+  .nav-submodule.active {
+    background: rgb(var(--accent-light));
+    color: rgb(var(--accent));
+    font-weight: 600;
+  }
+
+  /* ─── Cards ─── */
+  .task-card {
+    background: rgb(var(--card-bg));
+    border: 1px solid rgb(var(--border));
+    border-radius: 10px;
+    padding: 10px 12px;
+    box-shadow: var(--card-shadow);
+    transition: box-shadow 150ms ease, border-color 150ms ease;
+    cursor: default;
+  }
+  .task-card:hover {
+    box-shadow: var(--card-shadow-hover);
+    border-color: rgb(var(--border-strong));
+  }
+
+  /* ─── Kanban Column ─── */
+  .kanban-col {
+    @apply flex flex-col rounded-xl overflow-hidden;
+    border: 1px solid rgb(var(--border));
+    background: rgb(var(--bg-muted));
+    min-height: 200px;
+  }
+
+  /* ─── Buttons ─── */
+  .btn-icon {
+    @apply inline-flex items-center justify-center rounded-md transition-colors duration-100;
+    color: rgb(var(--text-muted));
+    padding: 5px;
+  }
+  .btn-icon:hover {
+    background: rgb(var(--bg-muted));
+    color: rgb(var(--text-secondary));
+  }
+
+  .btn-ghost-sm {
+    @apply inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-colors duration-100;
+    color: rgb(var(--text-muted));
+  }
+  .btn-ghost-sm:hover {
+    background: rgb(var(--bg-muted));
+    color: rgb(var(--text-secondary));
+  }
+
+  /* ─── Inline inputs ─── */
+  .input-bare {
+    background: transparent;
+    color: rgb(var(--text-primary));
+    @apply outline-none w-full text-sm;
+  }
+
+  .input-inline {
+    background: rgb(var(--card-bg));
+    color: rgb(var(--text-primary));
+    border: 1px solid rgb(var(--accent));
+    @apply outline-none w-full text-sm px-2 py-1 rounded-md;
+    box-shadow: 0 0 0 2px rgb(var(--accent) / 0.15);
+  }
+
+  /* ─── Badge ─── */
+  .badge {
+    @apply inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-medium;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--border)) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar { width: 4px; }
+  .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: rgb(var(--border-strong));
+    border-radius: 2px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--text-muted));
+  }
+}
+
+/* ─── Per-column color tokens ─── */
+/* These are defined here (not via Tailwind) so they always work */
+
+:root {
+  /* top_priority – rose */
+  --cl-top-bg:          #fff1f2;
+  --cl-top-border:      #fecdd3;
+  --cl-top-hbg:         #ffe4e6;
+  --cl-top-hborder:     #fecdd3;
+  --cl-top-color:       #e11d48;
+  --cl-top-dot:         #f43f5e;
+  --cl-top-badge-bg:    #ffe4e6;
+  --cl-top-badge-color: #be123c;
+  --cl-top-ring:        rgba(244, 63, 94, 0.4);
+
+  /* in_progress – blue */
+  --cl-prog-bg:          #eff6ff;
+  --cl-prog-border:      #bfdbfe;
+  --cl-prog-hbg:         #dbeafe;
+  --cl-prog-hborder:     #bfdbfe;
+  --cl-prog-color:       #2563eb;
+  --cl-prog-dot:         #3b82f6;
+  --cl-prog-badge-bg:    #dbeafe;
+  --cl-prog-badge-color: #1d4ed8;
+  --cl-prog-ring:        rgba(59, 130, 246, 0.4);
+
+  /* next_up – violet */
+  --cl-next-bg:          #f5f3ff;
+  --cl-next-border:      #ddd6fe;
+  --cl-next-hbg:         #ede9fe;
+  --cl-next-hborder:     #ddd6fe;
+  --cl-next-color:       #7c3aed;
+  --cl-next-dot:         #8b5cf6;
+  --cl-next-badge-bg:    #ede9fe;
+  --cl-next-badge-color: #6d28d9;
+  --cl-next-ring:        rgba(139, 92, 246, 0.4);
+
+  /* done – emerald */
+  --cl-done-bg:          #ecfdf5;
+  --cl-done-border:      #a7f3d0;
+  --cl-done-hbg:         #d1fae5;
+  --cl-done-hborder:     #a7f3d0;
+  --cl-done-color:       #059669;
+  --cl-done-dot:         #10b981;
+  --cl-done-badge-bg:    #d1fae5;
+  --cl-done-badge-color: #065f46;
+  --cl-done-ring:        rgba(16, 185, 129, 0.4);
+}
+
+.dark {
+  /* top_priority – rose */
+  --cl-top-bg:          rgba(190, 18, 60, 0.10);
+  --cl-top-border:      rgba(190, 18, 60, 0.28);
+  --cl-top-hbg:         rgba(190, 18, 60, 0.18);
+  --cl-top-hborder:     rgba(190, 18, 60, 0.28);
+  --cl-top-color:       #fb7185;
+  --cl-top-dot:         #f43f5e;
+  --cl-top-badge-bg:    rgba(190, 18, 60, 0.22);
+  --cl-top-badge-color: #fda4af;
+  --cl-top-ring:        rgba(244, 63, 94, 0.35);
+
+  /* in_progress – blue */
+  --cl-prog-bg:          rgba(37, 99, 235, 0.10);
+  --cl-prog-border:      rgba(37, 99, 235, 0.28);
+  --cl-prog-hbg:         rgba(37, 99, 235, 0.18);
+  --cl-prog-hborder:     rgba(37, 99, 235, 0.28);
+  --cl-prog-color:       #60a5fa;
+  --cl-prog-dot:         #3b82f6;
+  --cl-prog-badge-bg:    rgba(37, 99, 235, 0.22);
+  --cl-prog-badge-color: #93c5fd;
+  --cl-prog-ring:        rgba(59, 130, 246, 0.35);
+
+  /* next_up – violet */
+  --cl-next-bg:          rgba(124, 58, 237, 0.10);
+  --cl-next-border:      rgba(124, 58, 237, 0.28);
+  --cl-next-hbg:         rgba(124, 58, 237, 0.18);
+  --cl-next-hborder:     rgba(124, 58, 237, 0.28);
+  --cl-next-color:       #a78bfa;
+  --cl-next-dot:         #8b5cf6;
+  --cl-next-badge-bg:    rgba(124, 58, 237, 0.22);
+  --cl-next-badge-color: #c4b5fd;
+  --cl-next-ring:        rgba(139, 92, 246, 0.35);
+
+  /* done – emerald */
+  --cl-done-bg:          rgba(5, 150, 105, 0.10);
+  --cl-done-border:      rgba(5, 150, 105, 0.28);
+  --cl-done-hbg:         rgba(5, 150, 105, 0.18);
+  --cl-done-hborder:     rgba(5, 150, 105, 0.28);
+  --cl-done-color:       #34d399;
+  --cl-done-dot:         #10b981;
+  --cl-done-badge-bg:    rgba(5, 150, 105, 0.22);
+  --cl-done-badge-color: #6ee7b7;
+  --cl-done-ring:        rgba(16, 185, 129, 0.35);
+}
+
+/* Sidebar transition */
+.sidebar-transition {
+  transition: width 220ms cubic-bezier(0.4, 0, 0.2, 1),
+              min-width 220ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Drag overlay */
+[data-dragging="true"] {
+  opacity: 0.45;
+}
